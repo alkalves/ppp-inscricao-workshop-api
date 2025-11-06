@@ -1,0 +1,224 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API de Inscrição em Workshops",
+    "version": "1.0.0",
+    "description": "API para registro de palestrantes, participantes, workshops e inscrições. Autenticação via JWT."
+  },
+  "servers": [
+    { "url": "/api" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Palestrante": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "nome": { "type": "string" },
+          "especialidade": { "type": "string" },
+          "email": { "type": "string" }
+        }
+      },
+      "Participante": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "nome": { "type": "string" },
+          "email": { "type": "string" },
+          "telefone": { "type": "string" }
+        }
+      },
+      "Workshop": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "totalVagas": { "type": "integer" },
+          "vagasDisponiveis": { "type": "integer" },
+          "tema": { "type": "string" },
+          "data": { "type": "string", "format": "date-time" },
+          "valor": { "type": "number" }
+        }
+      },
+      "Inscricao": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "workshopId": { "type": "string" },
+          "participanteId": { "type": "string" },
+          "dataInscricao": { "type": "string", "format": "date-time" },
+          "valorPago": { "type": "number" }
+        }
+      },
+      "Token": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string" }
+        }
+      },
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        }
+      }
+    }
+  },
+  "security": [
+    { "bearerAuth": [] }
+  ],
+  "paths": {
+    "/palestrante/login": {
+      "post": {
+        "summary": "Login de palestrante",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": { "email": { "type": "string" } }, "required": ["email"] }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Token JWT", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Token" } } } },
+          "401": { "description": "Usuário não encontrado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } }
+        }
+      }
+    },
+    "/palestrante/registrar": {
+      "post": {
+        "summary": "Registrar palestrante",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Palestrante" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Palestrante criado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Palestrante" } } } },
+          "400": { "description": "Email já cadastrado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } }
+        }
+      }
+    },
+    "/participante/login": {
+      "post": {
+        "summary": "Login de participante",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": { "email": { "type": "string" } }, "required": ["email"] }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Token JWT", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Token" } } } },
+          "401": { "description": "Usuário não encontrado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } }
+        }
+      }
+    },
+    "/participante/registrar": {
+      "post": {
+        "summary": "Registrar participante",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Participante" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Participante criado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Participante" } } } },
+          "400": { "description": "Email já cadastrado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } }
+        }
+      }
+    },
+    "/workshop": {
+      "post": {
+        "summary": "Criar workshop (palestrante)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Workshop" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Workshop criado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Workshop" } } } },
+          "400": { "description": "Erro de validação", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } },
+          "401": { "description": "Token não fornecido", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } },
+          "403": { "description": "Acesso negado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } }
+        }
+      },
+      "get": {
+        "summary": "Listar workshops",
+        "responses": {
+          "200": { "description": "Lista de workshops", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Workshop" } } } } }
+        }
+      }
+    },
+    "/inscricao": {
+      "post": {
+        "summary": "Inscrever participante em workshop (palestrante)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workshopId": { "type": "string" },
+                  "participanteId": { "type": "string" },
+                  "valorPago": { "type": "number" }
+                },
+                "required": ["workshopId", "participanteId", "valorPago"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Inscrição criada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Inscricao" } } } },
+          "400": { "description": "Erro de validação ou sem vagas", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } },
+          "401": { "description": "Token não fornecido", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } },
+          "403": { "description": "Acesso negado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } }
+        }
+      },
+      "get": {
+        "summary": "Listar todas inscrições (palestrante)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Lista de inscrições", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Inscricao" } } } } },
+          "401": { "description": "Token não fornecido", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } },
+          "403": { "description": "Acesso negado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } }
+        }
+      }
+    },
+    "/inscricao/participante/{participanteId}": {
+      "get": {
+
+        "summary": "Listar inscrições do participante (participante)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "participanteId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Lista de inscrições do participante", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Inscricao" } } } } },
+          "401": { "description": "Token não fornecido", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" } } } },
+          "403": { "description": "Acesso negado", "content": { "application/json": { "$ref": "#/components/schemas/Erro" } } } }
+        }
+      }
+    }
+  }
+
